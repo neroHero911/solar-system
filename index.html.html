@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moving Solar System</title>
+  <style>
+    :root { --size: min(92vw, 92vh); }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, #111a38 0%, #050714 55%, #02030a 100%);
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .space {
+      position: relative;
+      width: var(--size);
+      height: var(--size);
+    }
+    .space::before, .space::after {
+      position: absolute;
+      inset: 3%;
+      content: "";
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle, #fff 0 1px, transparent 1.5px),
+        radial-gradient(circle, #a9d8ff 0 1px, transparent 1.5px);
+      background-size: 79px 83px, 113px 127px;
+      background-position: 17px 29px, 61px 11px;
+      opacity: .7;
+      animation: twinkle 3s ease-in-out infinite alternate;
+    }
+    .space::after {
+      inset: 8%;
+      background-size: 139px 131px, 173px 157px;
+      background-position: 43px 67px, 19px 31px;
+      opacity: .45;
+      animation-delay: 1.5s;
+    }
+    .stars, .stars::before, .stars::after {
+      position: fixed;
+      inset: 0;
+      content: "";
+      background-image:
+        radial-gradient(circle, #fff 0 1px, transparent 1.5px),
+        radial-gradient(circle, #9cf 0 1px, transparent 1.5px);
+      background-size: 137px 137px, 211px 211px;
+      background-position: 13px 27px, 91px 53px;
+      opacity: .45;
+    }
+    .stars::before { transform: scale(1.4); opacity: .25; }
+    .stars::after { transform: scale(.7); opacity: .55; }
+    .sun {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 8%; height: 8%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff9b0 0 8%, #ffd45a 28%, #ff9d20 65%, #ff7418 100%);
+      box-shadow: 0 0 18px 8px rgba(255, 177, 49, .9), 0 0 55px 20px rgba(255, 129, 30, .35);
+      z-index: 10;
+    }
+    .sun::before {
+      content: "";
+      position: absolute;
+      inset: -100%;
+      border-radius: 50%;
+    }
+    .orbit {
+      position: absolute;
+      left: 50%; top: 50%;
+      border: 1px solid rgba(170, 190, 255, .22);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .planet { position: absolute; left: 50%; top: 50%; border-radius: 50%; cursor: pointer; touch-action: manipulation; pointer-events: auto; }
+    .planet::before {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 300%; height: 300%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+    }
+    .planet:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+    .planet-info {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: 3%;
+      width: min(320px, 85%);
+      padding: 12px 16px;
+      transform: translateX(-50%);
+      border: 1px solid rgba(170, 190, 255, .4);
+      border-radius: 10px;
+      background: rgba(5, 7, 20, .92);
+      text-align: center;
+      line-height: 1.4;
+    }
+    .planet-info[hidden] { display: none; }
+    .planet-info h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .planet-info p { margin: 0; font-size: .9rem; color: #d3ddff; }
+    .mercury-orbit { width: 14%; height: 14%; }
+    .venus-orbit { width: 21%; height: 21%; }
+    .earth-orbit { width: 29%; height: 29%; }
+    .mars-orbit { width: 37%; height: 37%; }
+    .jupiter-orbit { width: 49%; height: 49%; }
+    .saturn-orbit { width: 61%; height: 61%; }
+    .uranus-orbit { width: 73%; height: 73%; }
+    .neptune-orbit { width: 85%; height: 85%; }
+
+    .orbit .planet-wrap {
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      animation: orbit var(--period) linear infinite;
+    }
+    .planet {
+      transform: translate(-50%, -50%);
+      top: 0;
+    }
+    .mercury .planet { width: 1.5%; aspect-ratio: 1; background: #aaa49a; box-shadow: 0 0 4px #aaa; }
+    .venus .planet { width: 2.6%; aspect-ratio: 1; background: #dda55e; box-shadow: 0 0 6px #c78b47; }
+    .earth .planet { width: 3%; aspect-ratio: 1; background: radial-gradient(circle at 35% 35%, #73b9ef 0 45%, #328c4b 46% 66%, #1c64a5 67%); box-shadow: 0 0 8px #5ab0ff; }
+    .mars .planet { width: 2.2%; aspect-ratio: 1; background: #c75d3a; box-shadow: 0 0 6px #a53d27; }
+    .jupiter .planet { width: 5.5%; aspect-ratio: 1; background: repeating-linear-gradient(15deg, #d8b38a 0 16%, #a66f4d 17% 27%, #f0c99a 28% 38%); box-shadow: 0 0 8px #b78a66; }
+    .saturn .planet { width: 4.4%; aspect-ratio: 1; background: #dfc27a; box-shadow: 0 0 7px #bea45f; }
+    .saturn .planet::after {
+      content: ""; position: absolute; width: 175%; height: 55%; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg); border: 3px solid rgba(230, 205, 145, .9); border-radius: 50%;
+    }
+    .uranus .planet { width: 3.5%; aspect-ratio: 1; background: #86d7df; box-shadow: 0 0 8px #71bfc8; }
+    .neptune .planet { width: 3.4%; aspect-ratio: 1; background: #4973dc; box-shadow: 0 0 8px #3b60c4; }
+
+    .mercury { --period: 4s; }
+    .venus { --period: 7s; }
+    .earth { --period: 10s; }
+    .mars { --period: 14s; }
+    .jupiter { --period: 20s; }
+    .saturn { --period: 26s; }
+    .uranus { --period: 34s; }
+    .neptune { --period: 42s; }
+
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes twinkle { to { opacity: .2; } }
+    .mercury .planet { width: 7%; }
+    .venus .planet { width: 9%; }
+    .earth .planet { width: 7.5%; }
+    .mars .planet { width: 4.5%; }
+    .space:has(.planet:hover, .planet:focus-visible) .planet-wrap { animation-play-state: paused; }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="space">
+    <div class="sun" data-planet="sun" tabindex="0" role="button"></div>
+    <div class="orbit mercury-orbit mercury"><div class="planet-wrap"><div class="planet" data-planet="mercury" tabindex="0" role="button"></div></div></div>
+    <div class="orbit venus-orbit venus"><div class="planet-wrap"><div class="planet" data-planet="venus" tabindex="0" role="button"></div></div></div>
+    <div class="orbit earth-orbit earth"><div class="planet-wrap"><div class="planet" data-planet="earth" tabindex="0" role="button"></div></div></div>
+    <div class="orbit mars-orbit mars"><div class="planet-wrap"><div class="planet" data-planet="mars" tabindex="0" role="button"></div></div></div>
+    <div class="orbit jupiter-orbit jupiter"><div class="planet-wrap"><div class="planet" data-planet="jupiter" tabindex="0" role="button"></div></div></div>
+    <div class="orbit saturn-orbit saturn"><div class="planet-wrap"><div class="planet" data-planet="saturn" tabindex="0" role="button"></div></div></div>
+    <div class="orbit uranus-orbit uranus"><div class="planet-wrap"><div class="planet" data-planet="uranus" tabindex="0" role="button"></div></div></div>
+    <div class="orbit neptune-orbit neptune"><div class="planet-wrap"><div class="planet" data-planet="neptune" tabindex="0" role="button"></div></div></div>
+    <aside class="planet-info" id="planet-info" aria-live="polite" hidden>
+      <h2 id="planet-info-name"></h2>
+      <p id="planet-info-description"></p>
+    </aside>
+  </div>
+  <script>
+    const info = document.getElementById('planet-info');
+    const infoName = document.getElementById('planet-info-name');
+    const infoDescription = document.getElementById('planet-info-description');
+
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('[data-planet], .planet-info')) {
+        info.hidden = true;
+      }
+    });
+
+    // Used when PHP is not running (Live Server or opening the file directly)
+    const backupData = {
+      "sun": {
+        "name": "Sun",
+        "description": "The star at the center of our solar system, providing light and heat."
+      },
+      "mercury": {
+        "name": "Mercury",
+        "description": "The smallest planet and the closest to the Sun."
+      },
+      "venus": {
+        "name": "Venus",
+        "description": "A rocky planet with a very thick, hot atmosphere."
+      },
+      "earth": {
+        "name": "Earth",
+        "description": "Our home planet, with liquid water on its surface."
+      },
+      "mars": {
+        "name": "Mars",
+        "description": "The Red Planet, known for its dusty surface and giant volcanoes."
+      },
+      "jupiter": {
+        "name": "Jupiter",
+        "description": "The largest planet, famous for its Great Red Spot."
+      },
+      "saturn": {
+        "name": "Saturn",
+        "description": "A gas giant best known for its prominent rings."
+      },
+      "uranus": {
+        "name": "Uranus",
+        "description": "An ice giant that rotates on its side."
+      },
+      "neptune": {
+        "name": "Neptune",
+        "description": "A distant ice giant with very strong winds."
+      }
+    };
+
+    fetch('index.php')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Backend request failed (${response.status})`);
+        }
+        return response.json();
+      })
+      .catch(() => backupData)
+      .then((celestialBodies) => {
+        function showPlanetInfo(planet) {
+          const body = celestialBodies[planet.dataset.planet];
+          if (!info.hidden && infoName.textContent === body.name) {
+            info.hidden = true;
+            return;
+          }
+          infoName.textContent = body.name;
+          infoDescription.textContent = body.description;
+          info.hidden = false;
+        }
+
+        document.querySelectorAll('[data-planet]').forEach((planet) => {
+          const body = celestialBodies[planet.dataset.planet];
+          if (!body || typeof body.name !== 'string' || typeof body.description !== 'string') {
+            throw new Error(`Backend data is missing for ${planet.dataset.planet}`);
+          }
+          planet.setAttribute('aria-label', `Show information about ${body.name}`);
+          planet.addEventListener('click', () => showPlanetInfo(planet));
+          planet.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              showPlanetInfo(planet);
+            }
+          });
+        });
+      })
+      .catch((error) => {
+        console.error('Unable to load celestial body information:', error);
+        infoName.textContent = 'Information unavailable';
+        infoDescription.textContent = 'Could not load planet information from the backend.';
+        info.hidden = false;
+      });
+  </script>
+</body>
+</html>
